@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinFlow Pro - Financial Management System</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0fdf4',
+                            100: '#dcfce7',
+                            500: '#22c55e',
+                            600: '#16a34a',
+                            700: '#15803d',
+                            900: '#14532d',
+                        },
+                        darkbg: '#0f172a',
+                        darkcard: '#1e293b',
+                        darkborder: '#334155'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome CDN for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles & scrollbar aesthetics */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.5);
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: rgba(75, 85, 99, 0.5);
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+        }
+        .dark .glass-panel {
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(12px);
+        }
+        [v-cloak] { display: none; }
+    </style>
+</head>
+<body class="h-full bg-slate-50 text-slate-800 dark:bg-darkbg dark:text-slate-100 transition-colors duration-200">
+    <div id="app" v-cloak class="min-h-screen flex flex-col md:flex-row">
+
+        <!-- Sidebar Navigation -->
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'" class="fixed md:static inset-y-0 left-0 z-40 w-64 bg-white dark:bg-darkcard border-r border-slate-200 dark:border-darkborder transition-transform duration-300 ease-in-out flex flex-col shadow-lg md:shadow-none">
+            <!-- App Logo -->
+            <div class="h-16 flex items-center justify-between px-6 border-b border-slate-200 dark:border-darkborder">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center text-white font-bold text-xl shadow-md">
+                        <i class="fa-solid fa-chart-line"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-extrabold text-lg leading-none bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent">FinFlow</h1>
+                        <span class="text-[10px] tracking-wider text-slate-400 font-semibold uppercase">Enterprise v12</span>
+                    </div>
+                </div>
+                <button @click="sidebarOpen = false" class="md:hidden text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="flex-1 overflow-y-auto px-4 py-4 space-y-1">
+                <p class="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mb-2">Core Operations</p>
+                
+                <button v-for="item in navItems" :key="item.id" @click="activeTab = item.id; sidebarOpen = false"
+                    :class="activeTab === item.id 
+                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 font-semibold' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150">
+                    <i :class="item.icon" class="w-5 text-center text-base"></i>
+                    <span>{{ item.label }}</span>
+                    <span v-if="item.badge" class="ml-auto bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full dark:bg-emerald-900 dark:text-emerald-200">{{ item.badge }}</span>
+                </button>
+
+                <p class="px-3 text-xs font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider mt-6 mb-2">AI Tools & Analytics</p>
+                
+                <button v-for="item in aiNavItems" :key="item.id" @click="activeTab = item.id; sidebarOpen = false"
+                    :class="activeTab === item.id 
+                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 font-semibold' 
+                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'"
+                    class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150">
+                    <i :class="item.icon" class="w-5 text-center text-base text-teal-500"></i>
+                    <span>{{ item.label }}</span>
+                </button>
+            </nav>
+
+            <!-- Active User Role Badge & Settings Bottom -->
+            <div class="p-4 border-t border-slate-200 dark:border-darkborder bg-slate-50/50 dark:bg-darkbg/40">
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="w-9 h-9 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center font-bold text-slate-700 dark:text-slate-200">
+                        {{ currentUser.name.charAt(0) }}
+                    </div>
+                    <div class="overflow-hidden flex-1">
+                        <p class="text-sm font-bold truncate">{{ currentUser.name }}</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 truncate">{{ currentUser.role }}</p>
+                    </div>
+                    <span class="w-2 h-2 rounded-full bg-emerald-500" title="System Online"></span>
+                </div>
+                <div class="flex items-center justify-between pt-2 text-xs text-slate-500 border-t border-slate-200 dark:border-slate-800">
+                    <span>Role Switcher:</span>
+                    <select v-model="currentUser.role" class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-0.5 text-xs">
+                        <option value="Super Admin">Super Admin</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Accountant">Accountant</option>
+                        <option value="Manager">Manager</option>
+                        <option value="Employee">Employee</option>
+                    </select>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            <header class="h-16 bg-white dark:bg-darkcard border-b border-slate-200 dark:border-darkborder flex items-center justify-between px-4 sm:px-6 z-10 sticky top-0">
+                <div class="flex items-center gap-3">
+                    <button @click="sidebarOpen = !sidebarOpen" class="md:hidden text-slate-500 hover:text-slate-700 dark:text-slate-400 p-2 rounded-lg">
+                        <i class="fa-solid fa-bars text-lg"></i>
+                    </button>
+                    <div class="relative hidden sm:block w-64 md:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input v-model="globalSearch" type="text" placeholder="Global search transactions, accounts..." class="w-full pl-9 pr-4 py-1.5 text-sm bg-slate-100 dark:bg-slate-800/80 border border-transparent dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 dark:focus:border-emerald-500 transition-all">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <!-- Currency Selector -->
+                    <div class="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 text-xs">
+                        <button v-for="curr in currencies" :key="curr.code" @click="activeCurrency = curr.code"
+                            :class="activeCurrency === curr.code ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-400 shadow-xs font-bold' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-300'"
+                            class="px-2 py-1 rounded-lg transition-all">
+                            {{ curr.symbol }} {{ curr.code }}
+                        </button>
+                    </div>
+
+                    <!-- Quick Action Buttons -->
+                    <button @click="openModal('addIncome')" class="hidden lg:flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm">
+                        <i class="fa-solid fa-plus"></i> Income
+                    </button>
+                    <button @click="openModal('addExpense')" class="hidden lg:flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-3 py-2 rounded-xl transition-all shadow-sm">
+                        <i class="fa-solid fa-minus"></i> Expense
+                    </button>
+
+                    <!-- Theme Toggle -->
+                    <button @click="toggleDarkMode" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all">
+                        <i :class="isDarkMode ? 'fa-solid fa-sun text-amber-400' : 'fa-solid fa-moon text-indigo-600'"></i>
+                    </button>
+
+                    <!-- Notifications Button -->
+                    <div class="relative">
+                        <button @click="showNotificationMenu = !showNotificationMenu" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-all relative">
+                            <i class="fa-solid fa-bell"></i>
+                            <span v-if="notifications.some(n => !n.read)" class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                        </button>
+                        <!-- Notifications Popup -->
+                        <div v-if="showNotificationMenu" class="absolute right-0 mt-2 w-80 bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder rounded-2xl shadow-xl z-50 p-4">
+                            <div class="flex items-center justify-between mb-3 border-b border-slate-100 dark:border-slate-800 pb-2">
+                                <h4 class="font-bold text-sm">Notifications</h4>
+                                <button @click="markAllNotificationsRead" class="text-xs text-emerald-600 dark:text-emerald-400 hover:underline">Mark all read</button>
+                            </div>
+                            <div class="space-y-2 max-h-64 overflow-y-auto">
+                                <div v-for="notif in notifications" :key="notif.id" :class="notif.read ? 'opacity-60' : 'bg-slate-50 dark:bg-slate-800/40'" class="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800 flex gap-3 text-xs">
+                                    <div :class="notif.type === 'alert' ? 'text-rose-500' : 'text-emerald-500'" class="mt-0.5">
+                                        <i :class="notif.icon"></i>
+                                    </div>
+                                    <div>
+                                        <p class="font-semibold text-slate-800 dark:text-slate-200">{{ notif.title }}</p>
+                                        <p class="text-slate-500 dark:text-slate-400 text-[11px]">{{ notif.message }}</p>
+                                        <span class="text-[10px] text-slate-400 mt-1 block">{{ notif.time }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Container -->
+            <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+                <div v-if="activeTab === 'dashboard'" class="space-y-6">
+                    <!-- Page Banner & Quick Controls -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Financial Dashboard</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Real-time revenue, expense breakdown, and smart balance tracking.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-3 py-1.5 rounded-xl font-medium flex items-center gap-1.5">
+                                <i class="fa-solid fa-heart-pulse"></i> Health Score: {{ financialHealthScore }}/100
+                            </span>
+                            <button @click="refreshDashboard" class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder p-2 rounded-xl text-xs hover:bg-slate-50 dark:hover:bg-slate-800">
+                                <i class="fa-solid fa-arrows-rotate" :class="{ 'fa-spin': isRefreshing }"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Key Financial Metrics Cards -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <!-- Today Income Card -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Today's Income</span>
+                                <div class="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-arrow-down-left"></i>
+                                </div>
+                            </div>
+                            <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                                {{ formatCurrency(stats.todayIncome) }}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
+                                <span class="text-emerald-500 font-bold"><i class="fa-solid fa-caret-up"></i> +12.4%</span> vs yesterday
+                            </p>
+                        </div>
+
+                        <!-- Today Expense Card -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Today's Expense</span>
+                                <div class="w-8 h-8 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-arrow-up-right"></i>
+                                </div>
+                            </div>
+                            <div class="text-2xl font-black text-rose-600 dark:text-rose-400">
+                                {{ formatCurrency(stats.todayExpense) }}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2 flex items-center gap-1">
+                                <span class="text-rose-500 font-bold"><i class="fa-solid fa-caret-down"></i> -5.1%</span> vs yesterday
+                            </p>
+                        </div>
+
+                        <!-- Monthly Net Profit -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Monthly Net Profit</span>
+                                <div class="w-8 h-8 rounded-xl bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-scale-balanced"></i>
+                                </div>
+                            </div>
+                            <div class="text-2xl font-black" :class="stats.monthlyNetProfit >= 0 ? 'text-slate-900 dark:text-white' : 'text-rose-600'">
+                                {{ formatCurrency(stats.monthlyNetProfit) }}
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                Income: <span class="text-emerald-500 font-semibold">{{ formatCurrency(stats.monthlyIncome) }}</span>
+                            </p>
+                        </div>
+
+                        <!-- Total Liquidity (Cash + Bank) -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs hover:shadow-md transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Liquid Balance</span>
+                                <div class="w-8 h-8 rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                                    <i class="fa-solid fa-vault"></i>
+                                </div>
+                            </div>
+                            <div class="text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                                {{ formatCurrency(totalAccountBalance) }}
+                            </div>
+                            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 mt-2">
+                                <span>Cash: {{ formatCurrency(accounts[0].balance) }}</span>
+                                <span>• Bank: {{ formatCurrency(accounts[1].balance) }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts Row -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Income vs Expense Area Chart -->
+                        <div class="lg:col-span-2 bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="font-bold text-base">Revenue vs Expense Trend</h3>
+                                    <p class="text-xs text-slate-400">Comparative multi-month cashflow velocity</p>
+                                </div>
+                                <select v-model="chartPeriod" @change="renderCharts" class="text-xs bg-slate-100 dark:bg-slate-800 border-none rounded-lg px-2.5 py-1.5 focus:ring-1 focus:ring-emerald-500">
+                                    <option value="6m">Last 6 Months</option>
+                                    <option value="1y">This Year</option>
+                                </select>
+                            </div>
+                            <div class="h-64 relative">
+                                <canvas id="mainCashflowChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Category Expense Donut Chart -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <div>
+                                    <h3 class="font-bold text-base">Top Spending Categories</h3>
+                                    <p class="text-xs text-slate-400">Distribution for current month</p>
+                                </div>
+                            </div>
+                            <div class="h-56 relative flex items-center justify-center">
+                                <canvas id="categoryDonutChart"></canvas>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs space-y-1.5">
+                                <div v-for="(cat, idx) in topCategoriesList" :key="cat.name" class="flex items-center justify-between">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: cat.color }"></span>
+                                        <span class="text-slate-600 dark:text-slate-300 font-medium">{{ cat.name }}</span>
+                                    </div>
+                                    <span class="font-bold">{{ formatCurrency(cat.amount) }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lower Section: Recent Transactions & Budget Status -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Recent Transactions List -->
+                        <div class="lg:col-span-2 bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-base">Recent Financial Activity</h3>
+                                <button @click="activeTab = 'expenses'" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold hover:underline">View All</button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead>
+                                        <tr class="text-slate-400 border-b border-slate-100 dark:border-slate-800 uppercase tracking-wider">
+                                            <th class="pb-3 font-semibold">Type/Category</th>
+                                            <th class="pb-3 font-semibold">Party / Detail</th>
+                                            <th class="pb-3 font-semibold">Account</th>
+                                            <th class="pb-3 font-semibold">Date</th>
+                                            <th class="pb-3 font-semibold text-right">Amount</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                        <tr v-for="tx in recentTransactions" :key="tx.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40 transition-colors">
+                                            <td class="py-3">
+                                                <div class="flex items-center gap-2.5">
+                                                    <div :class="tx.type === 'income' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300'" class="w-8 h-8 rounded-xl flex items-center justify-center font-bold">
+                                                        <i :class="tx.type === 'income' ? 'fa-solid fa-arrow-down-left' : 'fa-solid fa-arrow-up-right'"></i>
+                                                    </div>
+                                                    <div>
+                                                        <p class="font-bold text-slate-800 dark:text-slate-200">{{ tx.category }}</p>
+                                                        <span class="text-[10px] text-slate-400 uppercase tracking-wider">{{ tx.paymentMethod }}</span>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="py-3">
+                                                <p class="font-medium">{{ tx.party }}</p>
+                                                <p class="text-[11px] text-slate-400 truncate max-w-[140px]">{{ tx.description }}</p>
+                                            </td>
+                                            <td class="py-3 text-slate-600 dark:text-slate-400 font-medium">
+                                                {{ tx.account }}
+                                            </td>
+                                            <td class="py-3 text-slate-400">{{ tx.date }}</td>
+                                            <td class="py-3 text-right font-bold" :class="tx.type === 'income' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'">
+                                                {{ tx.type === 'income' ? '+' : '-' }}{{ formatCurrency(tx.amount) }}
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Budget Overview Widget -->
+                        <div class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs flex flex-col">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="font-bold text-base">Monthly Budgets</h3>
+                                <button @click="activeTab = 'budgets'" class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold hover:underline">Manage</button>
+                            </div>
+                            <div class="space-y-4 flex-1">
+                                <div v-for="b in budgets.slice(0,4)" :key="b.category" class="space-y-1.5">
+                                    <div class="flex justify-between text-xs">
+                                        <span class="font-semibold">{{ b.category }}</span>
+                                        <span class="text-slate-500">{{ formatCurrency(b.spent) }} / {{ formatCurrency(b.limit) }}</span>
+                                    </div>
+                                    <div class="w-full bg-slate-100 dark:bg-slate-800 h-2 rounded-full overflow-hidden">
+                                        <div class="h-full transition-all duration-300 rounded-full"
+                                            :style="{ width: Math.min((b.spent / b.limit) * 100, 100) + '%' }"
+                                            :class="(b.spent / b.limit) > 0.9 ? 'bg-rose-500' : (b.spent / b.limit) > 0.75 ? 'bg-amber-500' : 'bg-emerald-500'">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Upcoming Recurring Bills -->
+                            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800">
+                                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400 mb-3">Upcoming Recurring Bills</h4>
+                                <div class="space-y-2 text-xs">
+                                    <div v-for="bill in upcomingBills" :key="bill.id" class="flex items-center justify-between p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                                        <div class="flex items-center gap-2">
+                                            <i class="fa-regular fa-calendar-check text-slate-400"></i>
+                                            <div>
+                                                <p class="font-semibold">{{ bill.name }}</p>
+                                                <p class="text-[10px] text-slate-400">Due in {{ bill.dueDays }} days</p>
+                                            </div>
+                                        </div>
+                                        <span class="font-bold text-rose-500">{{ formatCurrency(bill.amount) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'income'" class="space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Income Management</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Track earnings, client deposits, salary, and KHQR receivables.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="exportCSV('income')" class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-semibold px-3 py-2 rounded-xl hover:bg-slate-50">
+                                <i class="fa-solid fa-file-csv text-emerald-600"></i> Export CSV
+                            </button>
+                            <button @click="openModal('addIncome')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-plus"></i> Add Income Entry
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder flex flex-wrap gap-3 items-center text-xs">
+                        <div class="flex-1 min-w-[200px]">
+                            <input v-model="incomeSearch" type="text" placeholder="Search customer, invoice, description..." class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                        </div>
+                        <select v-model="incomeCategoryFilter" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                            <option value="">All Categories</option>
+                            <option v-for="cat in incomeCategories" :key="cat" :value="cat">{{ cat }}</option>
+                        </select>
+                        <select v-model="incomeAccountFilter" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                            <option value="">All Accounts</option>
+                            <option v-for="acc in accounts" :key="acc.id" :value="acc.name">{{ acc.name }}</option>
+                        </select>
+                    </div>
+
+                    <!-- Income Table -->
+                    <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                    <tr>
+                                        <th class="p-3.5 font-semibold">Invoice / ID</th>
+                                        <th class="p-3.5 font-semibold">Date</th>
+                                        <th class="p-3.5 font-semibold">Customer / Source</th>
+                                        <th class="p-3.5 font-semibold">Category</th>
+                                        <th class="p-3.5 font-semibold">Account</th>
+                                        <th class="p-3.5 font-semibold">Payment Method</th>
+                                        <th class="p-3.5 font-semibold text-right">Amount</th>
+                                        <th class="p-3.5 font-semibold text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    <tr v-for="inc in filteredIncomes" :key="inc.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                        <td class="p-3.5 font-mono font-bold text-emerald-600 dark:text-emerald-400">{{ inc.invoiceNumber }}</td>
+                                        <td class="p-3.5 text-slate-500">{{ inc.date }}</td>
+                                        <td class="p-3.5 font-semibold">{{ inc.customer }}</td>
+                                        <td class="p-3.5"><span class="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2.5 py-1 rounded-md font-medium">{{ inc.category }}</span></td>
+                                        <td class="p-3.5">{{ inc.account }}</td>
+                                        <td class="p-3.5 text-slate-500">{{ inc.paymentMethod }}</td>
+                                        <td class="p-3.5 text-right font-black text-emerald-600 dark:text-emerald-400 text-sm">{{ formatCurrency(inc.amount) }}</td>
+                                        <td class="p-3.5 text-center">
+                                            <div class="flex justify-center gap-2">
+                                                <button @click="printReceipt(inc)" title="Print Receipt" class="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"><i class="fa-solid fa-print"></i></button>
+                                                <button @click="deleteIncome(inc.id)" title="Delete" class="p-1 text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash-can"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'expenses'" class="space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Expense Management</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Track operating costs, vendor disbursements, tax attachments, and approvals.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="openModal('aiReceiptScanner')" class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> AI Receipt OCR
+                            </button>
+                            <button @click="openModal('addExpense')" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm">
+                                <i class="fa-solid fa-plus"></i> Add Expense Entry
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Bar -->
+                    <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder flex flex-wrap gap-3 items-center text-xs">
+                        <div class="flex-1 min-w-[200px]">
+                            <input v-model="expenseSearch" type="text" placeholder="Search vendor, note, receipt..." class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                        </div>
+                        <select v-model="expenseCategoryFilter" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                            <option value="">All Expense Categories</option>
+                            <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                        </select>
+                        <select v-model="expenseStatusFilter" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                            <option value="">All Approval Status</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Pending">Pending Approval</option>
+                        </select>
+                    </div>
+
+                    <!-- Expense Table -->
+                    <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                    <tr>
+                                        <th class="p-3.5 font-semibold">Date</th>
+                                        <th class="p-3.5 font-semibold">Vendor</th>
+                                        <th class="p-3.5 font-semibold">Category</th>
+                                        <th class="p-3.5 font-semibold">Account</th>
+                                        <th class="p-3.5 font-semibold">Tax (VAT)</th>
+                                        <th class="p-3.5 font-semibold">Approval</th>
+                                        <th class="p-3.5 font-semibold text-right">Amount</th>
+                                        <th class="p-3.5 font-semibold text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    <tr v-for="exp in filteredExpenses" :key="exp.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                        <td class="p-3.5 text-slate-500">{{ exp.date }}</td>
+                                        <td class="p-3.5 font-semibold">
+                                            <div class="flex items-center gap-2">
+                                                <span>{{ exp.vendor }}</span>
+                                                <i v-if="exp.hasAttachment" class="fa-solid fa-paperclip text-slate-400 text-[10px]" title="Receipt attached"></i>
+                                            </div>
+                                        </td>
+                                        <td class="p-3.5"><span class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-md font-medium">{{ exp.category }}</span></td>
+                                        <td class="p-3.5 text-slate-500">{{ exp.account }}</td>
+                                        <td class="p-3.5 text-slate-500">{{ formatCurrency(exp.tax || 0) }}</td>
+                                        <td class="p-3.5">
+                                            <span :class="exp.approval === 'Approved' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                                                {{ exp.approval }}
+                                            </span>
+                                        </td>
+                                        <td class="p-3.5 text-right font-black text-rose-600 dark:text-rose-400 text-sm">-{{ formatCurrency(exp.amount) }}</td>
+                                        <td class="p-3.5 text-center">
+                                            <div class="flex justify-center gap-2">
+                                                <button v-if="exp.approval === 'Pending'" @click="approveExpense(exp.id)" title="Approve" class="p-1 text-emerald-600 hover:text-emerald-700"><i class="fa-solid fa-check"></i></button>
+                                                <button @click="deleteExpense(exp.id)" title="Delete" class="p-1 text-slate-400 hover:text-rose-600"><i class="fa-solid fa-trash-can"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'accounts'" class="space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Accounts & KHQR Banking</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Manage liquidity, bank integrations (ABA, ACLEDA, Wing), KHQR digital payments.</p>
+                        </div>
+                        <button @click="openModal('transferModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-4 py-2 rounded-xl flex items-center gap-2">
+                            <i class="fa-solid fa-arrow-right-arrow-left"></i> Account Transfer
+                        </button>
+                    </div>
+
+                    <!-- Account Cards Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div v-for="acc in accounts" :key="acc.id" class="bg-white dark:bg-darkcard p-6 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs relative overflow-hidden group">
+                            <!-- Background Accent Logo -->
+                            <div class="absolute -right-4 -bottom-4 opacity-5 text-6xl text-slate-900 dark:text-white font-black">
+                                <i :class="acc.icon"></i>
+                            </div>
+
+                            <div class="flex items-center justify-between mb-4">
+                                <div class="flex items-center gap-3">
+                                    <div :class="acc.bgClass" class="w-12 h-12 rounded-2xl flex items-center justify-center text-white text-xl shadow-md">
+                                        <i :class="acc.icon"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-base">{{ acc.name }}</h3>
+                                        <p class="text-xs text-slate-400 font-mono">{{ acc.accountNumber }}</p>
+                                    </div>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{{ acc.type }}</span>
+                            </div>
+
+                            <div class="space-y-1 my-4">
+                                <p class="text-xs text-slate-400">Available Balance</p>
+                                <p class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">{{ formatCurrency(acc.balance) }}</p>
+                            </div>
+
+                            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
+                                <button @click="generateKHQR(acc)" class="text-emerald-600 dark:text-emerald-400 font-bold hover:underline flex items-center gap-1">
+                                    <i class="fa-solid fa-qrcode"></i> Generate KHQR
+                                </button>
+                                <span class="text-slate-400 text-[11px]">Updated today</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'budgets'" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Budget & Threshold Planning</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Set monthly spending limits per category to prevent overbudgeting.</p>
+                        </div>
+                        <button @click="openModal('addBudgetModal')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                            <i class="fa-solid fa-plus"></i> Set Category Budget
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <div v-for="b in budgets" :key="b.category" class="bg-white dark:bg-darkcard p-5 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h3 class="font-bold text-base flex items-center gap-2">
+                                    <i class="fa-solid fa-bullseye text-emerald-500"></i> {{ b.category }}
+                                </h3>
+                                <span :class="(b.spent / b.limit) > 1 ? 'text-rose-500 bg-rose-50 dark:bg-rose-950/60' : 'text-slate-500 bg-slate-100 dark:bg-slate-800'" class="text-[11px] font-bold px-2 py-0.5 rounded">
+                                    {{ ((b.spent / b.limit) * 100).toFixed(0) }}% Used
+                                </span>
+                            </div>
+
+                            <div class="space-y-1">
+                                <div class="flex justify-between text-xs">
+                                    <span class="text-slate-500">Spent: <strong class="text-slate-800 dark:text-slate-200">{{ formatCurrency(b.spent) }}</strong></span>
+                                    <span class="text-slate-500">Limit: <strong class="text-slate-800 dark:text-slate-200">{{ formatCurrency(b.limit) }}</strong></span>
+                                </div>
+                                <div class="w-full bg-slate-100 dark:bg-slate-800 h-3 rounded-full overflow-hidden">
+                                    <div class="h-full transition-all duration-300 rounded-full"
+                                        :style="{ width: Math.min((b.spent / b.limit) * 100, 100) + '%' }"
+                                        :class="(b.spent / b.limit) > 0.9 ? 'bg-rose-500' : (b.spent / b.limit) > 0.75 ? 'bg-amber-500' : 'bg-emerald-500'">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="text-xs text-slate-400">Remaining Budget: 
+                                <strong :class="b.limit - b.spent < 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'">
+                                    {{ formatCurrency(b.limit - b.spent) }}
+                                </strong>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'invoices'" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Invoice Management</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Generate customer invoices, track aging accounts receivables and payment statuses.</p>
+                        </div>
+                        <button @click="openModal('createInvoiceModal')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+                            <i class="fa-solid fa-plus"></i> Create Invoice
+                        </button>
+                    </div>
+
+                    <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                    <tr>
+                                        <th class="p-3.5 font-semibold">Invoice #</th>
+                                        <th class="p-3.5 font-semibold">Customer</th>
+                                        <th class="p-3.5 font-semibold">Issue Date</th>
+                                        <th class="p-3.5 font-semibold">Due Date</th>
+                                        <th class="p-3.5 font-semibold">Status</th>
+                                        <th class="p-3.5 font-semibold text-right">Total Amount</th>
+                                        <th class="p-3.5 font-semibold text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    <tr v-for="inv in invoices" :key="inv.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                        <td class="p-3.5 font-mono font-bold text-emerald-600">{{ inv.number }}</td>
+                                        <td class="p-3.5 font-semibold">{{ inv.customer }}</td>
+                                        <td class="p-3.5 text-slate-500">{{ inv.date }}</td>
+                                        <td class="p-3.5 text-slate-500">{{ inv.dueDate }}</td>
+                                        <td class="p-3.5">
+                                            <span :class="inv.status === 'Paid' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300' : inv.status === 'Pending' ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60' : 'bg-rose-100 text-rose-800'" class="px-2.5 py-0.5 rounded text-[10px] font-bold uppercase">
+                                                {{ inv.status }}
+                                            </span>
+                                        </td>
+                                        <td class="p-3.5 text-right font-bold text-sm">{{ formatCurrency(inv.total) }}</td>
+                                        <td class="p-3.5 text-center">
+                                            <button @click="viewInvoiceDetails(inv)" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1"><i class="fa-solid fa-eye"></i></button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'reports'" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Financial Reports & Statements</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Profit & Loss, Tax Audit summaries, Cash Flow velocity analysis.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button @click="exportCSV('report')" class="bg-white dark:bg-darkcard border border-slate-200 dark:border-darkborder text-xs font-semibold px-3 py-2 rounded-xl">
+                                <i class="fa-solid fa-file-pdf text-rose-600"></i> Export Statement
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Profit & Loss Statement Card -->
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs space-y-6">
+                        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-4">
+                            <div>
+                                <h3 class="font-bold text-lg">Profit & Loss Statement (P&L)</h3>
+                                <p class="text-xs text-slate-400">Current Financial Year Breakdown</p>
+                            </div>
+                            <span class="text-xs bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-lg font-mono">USD ($) Standard</span>
+                        </div>
+
+                        <div class="space-y-4 text-sm">
+                            <div class="flex justify-between font-bold border-b border-slate-100 dark:border-slate-800 pb-2">
+                                <span class="text-emerald-600">Total Gross Income</span>
+                                <span class="text-emerald-600">{{ formatCurrency(stats.monthlyIncome) }}</span>
+                            </div>
+                            <div class="pl-4 space-y-2 text-xs text-slate-500">
+                                <div class="flex justify-between">
+                                    <span>Client Invoices & Retainers</span>
+                                    <span>{{ formatCurrency(stats.monthlyIncome * 0.75) }}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>KHQR Direct Services</span>
+                                    <span>{{ formatCurrency(stats.monthlyIncome * 0.25) }}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between font-bold border-b border-slate-100 dark:border-slate-800 pb-2 pt-2">
+                                <span class="text-rose-600">Total Operating Expenses</span>
+                                <span class="text-rose-600">-{{ formatCurrency(stats.monthlyExpense) }}</span>
+                            </div>
+                            <div class="pl-4 space-y-2 text-xs text-slate-500">
+                                <div v-for="cat in topCategoriesList" :key="cat.name" class="flex justify-between">
+                                    <span>{{ cat.name }}</span>
+                                    <span>-{{ formatCurrency(cat.amount) }}</span>
+                                </div>
+                            </div>
+
+                            <div class="flex justify-between font-extrabold text-base pt-4 border-t-2 border-slate-200 dark:border-slate-700">
+                                <span>Net Operating Profit</span>
+                                <span :class="stats.monthlyNetProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'">{{ formatCurrency(stats.monthlyNetProfit) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'aiAssistant'" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">AI Financial Copilot</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Ask financial questions, request cash flow forecasts, and detect spending anomalies powered by Gemini.</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- AI Interactive Chatbox -->
+                        <div class="lg:col-span-2 bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder shadow-xs flex flex-col h-[520px]">
+                            <div class="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-teal-500 to-emerald-500 text-white flex items-center justify-center font-bold">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-sm">FinFlow AI Advisor</h3>
+                                    <p class="text-[11px] text-slate-400">Gemini 3 Flash Analytics Engine</p>
+                                </div>
+                            </div>
+
+                            <!-- Chat Messages Scroll -->
+                            <div class="flex-1 p-4 overflow-y-auto space-y-3 text-xs">
+                                <div v-for="msg in aiChatMessages" :key="msg.id" :class="msg.role === 'user' ? 'ml-auto bg-emerald-600 text-white rounded-2xl rounded-tr-none' : 'mr-auto bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-2xl rounded-tl-none'" class="max-w-[80%] p-3.5 space-y-1 shadow-xs">
+                                    <p class="whitespace-pre-line leading-relaxed">{{ msg.text }}</p>
+                                    <span class="text-[9px] opacity-70 block text-right">{{ msg.time }}</span>
+                                </div>
+                                <div v-if="aiLoading" class="text-slate-400 text-xs flex items-center gap-2">
+                                    <i class="fa-solid fa-circle-notch fa-spin"></i> Analyzing financial ledgers...
+                                </div>
+                            </div>
+
+                            <!-- Chat Input -->
+                            <div class="p-3 border-t border-slate-100 dark:border-slate-800 flex gap-2">
+                                <input v-model="userAiInput" @keyup.enter="sendAiQuery" type="text" placeholder="e.g. How can I optimize my food & utility expenses this month?" class="flex-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500">
+                                <button @click="sendAiQuery" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-semibold">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Anomaly & AI Insights Bar -->
+                        <div class="space-y-4">
+                            <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-4 rounded-2xl space-y-2">
+                                <div class="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-xs">
+                                    <i class="fa-solid fa-triangle-exclamation text-amber-500"></i> Smart Anomaly Detection
+                                </div>
+                                <p class="text-xs text-amber-700 dark:text-amber-400">Software subscription expenses increased by 38% compared to last quarter's baseline.</p>
+                            </div>
+
+                            <div class="bg-white dark:bg-darkcard p-4 rounded-2xl border border-slate-200 dark:border-darkborder space-y-3">
+                                <h4 class="font-bold text-xs uppercase tracking-wider text-slate-400">Cash Flow Forecast (Next 30 Days)</h4>
+                                <div class="space-y-2 text-xs">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Expected Receipts:</span>
+                                        <span class="font-bold text-emerald-600">{{ formatCurrency(4200) }}</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-500">Expected Payables:</span>
+                                        <span class="font-bold text-rose-600">{{ formatCurrency(1850) }}</span>
+                                    </div>
+                                    <div class="flex justify-between pt-2 border-t border-slate-100 dark:border-slate-800 font-bold">
+                                        <span>Projected Net Growth:</span>
+                                        <span class="text-emerald-500">+{{ formatCurrency(2350) }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="activeTab === 'audit'" class="space-y-6">
+                    <div class="flex justify-between items-center">
+                        <div>
+                            <h2 class="text-2xl font-extrabold tracking-tight">Audit Logs & Security Governance</h2>
+                            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">Track user actions, database mutations, and RBAC security event history.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white dark:bg-darkcard rounded-2xl border border-slate-200 dark:border-darkborder overflow-hidden shadow-xs">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-slate-50 dark:bg-slate-800/60 text-slate-400 uppercase tracking-wider border-b border-slate-200 dark:border-slate-700">
+                                    <tr>
+                                        <th class="p-3.5 font-semibold">Timestamp</th>
+                                        <th class="p-3.5 font-semibold">User</th>
+                                        <th class="p-3.5 font-semibold">Role</th>
+                                        <th class="p-3.5 font-semibold">Action Event</th>
+                                        <th class="p-3.5 font-semibold">IP Address</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    <tr v-for="log in auditLogs" :key="log.id" class="hover:bg-slate-50/50 dark:hover:bg-slate-800/40">
+                                        <td class="p-3.5 font-mono text-slate-400">{{ log.time }}</td>
+                                        <td class="p-3.5 font-semibold">{{ log.user }}</td>
+                                        <td class="p-3.5"><span class="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-[10px] font-bold">{{ log.role }}</span></td>
+                                        <td class="p-3.5 font-medium text-slate-700 dark:text-slate-300">{{ log.action }}</td>
+                                        <td class="p-3.5 font-mono text-slate-400">{{ log.ip }}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+
+        <!-- Add Income Modal -->
+        <div v-if="activeModal === 'addIncome'" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-darkcard w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-darkborder shadow-2xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-bold text-base flex items-center gap-2 text-emerald-600">
+                        <i class="fa-solid fa-circle-plus"></i> Record Income Entry
+                    </h3>
+                    <button @click="closeModal" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form @submit.prevent="saveIncome" class="space-y-3 text-xs">
+                    <div>
+                        <label class="block font-semibold mb-1">Invoice / Ref #</label>
+                        <input v-model="newIncome.invoiceNumber" type="text" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Amount ($)</label>
+                            <input v-model.number="newIncome.amount" type="number" step="0.01" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-bold">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Date</label>
+                            <input v-model="newIncome.date" type="date" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Customer / Client Name</label>
+                        <input v-model="newIncome.customer" type="text" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Category</label>
+                            <select v-model="newIncome.category" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                                <option v-for="cat in incomeCategories" :key="cat" :value="cat">{{ cat }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Destination Account</label>
+                            <select v-model="newIncome.account" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                                <option v-for="acc in accounts" :key="acc.id" :value="acc.name">{{ acc.name }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="pt-3 flex justify-end gap-2">
+                        <button type="button" @click="closeModal" class="px-4 py-2 border rounded-xl hover:bg-slate-50">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold">Save Income</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Expense Modal -->
+        <div v-if="activeModal === 'addExpense'" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-darkcard w-full max-w-md rounded-2xl p-6 border border-slate-200 dark:border-darkborder shadow-2xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-bold text-base flex items-center gap-2 text-rose-600">
+                        <i class="fa-solid fa-circle-minus"></i> Record Expense Entry
+                    </h3>
+                    <button @click="closeModal" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <form @submit.prevent="saveExpense" class="space-y-3 text-xs">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Amount ($)</label>
+                            <input v-model.number="newExpense.amount" type="number" step="0.01" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 font-bold text-rose-600">
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Date</label>
+                            <input v-model="newExpense.date" type="date" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Vendor / Payee</label>
+                        <input v-model="newExpense.vendor" type="text" required class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block font-semibold mb-1">Category</label>
+                            <select v-model="newExpense.category" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                                <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block font-semibold mb-1">Payment Account</label>
+                            <select v-model="newExpense.account" class="w-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2">
+                                <option v-for="acc in accounts" :key="acc.id" :value="acc.name">{{ acc.name }}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="pt-3 flex justify-end gap-2">
+                        <button type="button" @click="closeModal" class="px-4 py-2 border rounded-xl hover:bg-slate-50">Cancel</button>
+                        <button type="submit" class="px-4 py-2 bg-rose-600 text-white rounded-xl font-bold">Save Expense</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- AI Receipt Scanner Modal -->
+        <div v-if="activeModal === 'aiReceiptScanner'" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-darkcard w-full max-w-lg rounded-2xl p-6 border border-slate-200 dark:border-darkborder shadow-2xl space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
+                    <h3 class="font-bold text-base flex items-center gap-2 text-teal-600">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> AI Receipt OCR Scanner
+                    </h3>
+                    <button @click="closeModal" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                
+                <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-2xl p-8 text-center space-y-3 bg-slate-50 dark:bg-slate-800/40">
+                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-teal-500"></i>
+                    <p class="text-xs font-semibold">Drag & drop receipt image or click to simulate scan</p>
+                    <button @click="simulateOCRScan" :disabled="isScanning" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all shadow-xs">
+                        <span v-if="isScanning"><i class="fa-solid fa-circle-notch fa-spin"></i> Extracting details...</span>
+                        <span v-else>Run OCR Scanning Demo</span>
+                    </button>
+                </div>
+
+                <div v-if="scannedResult" class="p-4 bg-emerald-50 dark:bg-emerald-950/40 rounded-xl space-y-2 text-xs border border-emerald-200 dark:border-emerald-800/60">
+                    <p class="font-bold text-emerald-800 dark:text-emerald-300"><i class="fa-solid fa-circle-check"></i> Extraction Complete:</p>
+                    <div class="grid grid-cols-2 gap-2 text-slate-700 dark:text-slate-300">
+                        <span>Vendor: <strong>{{ scannedResult.vendor }}</strong></span>
+                        <span>Amount: <strong>{{ formatCurrency(scannedResult.amount) }}</strong></span>
+                        <span>Tax: <strong>{{ formatCurrency(scannedResult.tax) }}</strong></span>
+                        <span>Category: <strong>{{ scannedResult.category }}</strong></span>
+                    </div>
+                    <button @click="acceptScannedExpense" class="w-full mt-2 bg-emerald-600 text-white py-1.5 rounded-lg font-bold">Apply to Expense Register</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- KHQR Modal -->
+        <div v-if="activeModal === 'khqrModal'" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-darkcard w-full max-w-sm rounded-2xl p-6 border border-slate-200 dark:border-darkborder shadow-2xl text-center space-y-4">
+                <div class="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-2">
+                    <h3 class="font-bold text-sm">Bakong KHQR Payment</h3>
+                    <button @click="closeModal" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="bg-rose-600 p-4 rounded-2xl text-white space-y-3 shadow-md">
+                    <p class="text-xs font-bold tracking-widest uppercase">KHQR Standard</p>
+                    <div class="bg-white p-4 rounded-xl inline-block shadow-inner">
+                        <!-- Simulated QR Code SVG -->
+                        <svg class="w-36 h-36" viewBox="0 0 100 100" fill="currentColor">
+                            <path d="M0,0 h30 v30 h-30 z M10,10 h10 v10 h-10 z M40,0 h20 v10 h-20 z M70,0 h30 v30 h-30 z M80,10 h10 v10 h-10 z M0,40 h10 v20 h-10 z M20,40 h30 v10 h-30 z M60,40 h10 v30 h-10 z M80,40 h20 v10 h-20 z M0,70 h30 v30 h-30 z M10,80 h10 v10 h-10 z M40,70 h20 v20 h-20 z M70,80 h30 v20 h-30 z"/>
+                        </svg>
+                    </div>
+                    <p class="font-bold text-sm">{{ selectedAccountForKHQR?.name }}</p>
+                </div>
+                <p class="text-xs text-slate-400">Scan with Bakong, ABA Mobile, or ACLEDA to settle immediately.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted, nextTick } = Vue;
+
+        createApp({
+            setup() {
+                // UI & State
+                const sidebarOpen = ref(false);
+                const activeTab = ref('dashboard');
+                const activeModal = ref(null);
+                const activeCurrency = ref('USD');
+                const isDarkMode = ref(false);
+                const isRefreshing = ref(false);
+                const globalSearch = ref('');
+                const showNotificationMenu = ref(false);
+
+                // User Context
+                const currentUser = ref({
+                    name: 'Sopheak Heng',
+                    role: 'Super Admin'
+                });
+
+                // Currencies & Exchange Rates
+                const currencies = [
+                    { code: 'USD', symbol: '$', rate: 1 },
+                    { code: 'KHR', symbol: '៛', rate: 4100 },
+                    { code: 'THB', symbol: '฿', rate: 36.5 },
+                    { code: 'EUR', symbol: '€', rate: 0.92 }
+                ];
+
+                // Navigation Items
+                const navItems = [
+                    { id: 'dashboard', label: 'Dashboard', icon: 'fa-solid fa-chart-pie' },
+                    { id: 'income', label: 'Income', icon: 'fa-solid fa-arrow-down-left' },
+                    { id: 'expenses', label: 'Expenses', icon: 'fa-solid fa-arrow-up-right' },
+                    { id: 'accounts', label: 'Bank & Accounts', icon: 'fa-solid fa-building-columns' },
+                    { id: 'budgets', label: 'Budgets', icon: 'fa-solid fa-bullseye' },
+                    { id: 'invoices', label: 'Invoices', icon: 'fa-solid fa-file-invoice-dollar' },
+                    { id: 'reports', label: 'Reports & P&L', icon: 'fa-solid fa-file-contract' },
+                ];
+
+                const aiNavItems = [
+                    { id: 'aiAssistant', label: 'AI Advisor', icon: 'fa-solid fa-robot' },
+                    { id: 'audit', label: 'Audit Logs', icon: 'fa-solid fa-shield-halved' }
+                ];
+
+                // Accounts List
+                const accounts = ref([
+                    { id: 1, name: 'ABA Bank USD', accountNumber: '000 123 456', type: 'Bank Account', balance: 18450.00, icon: 'fa-solid fa-building-columns', bgClass: 'bg-indigo-600' },
+                    { id: 2, name: 'ACLEDA KHQR', accountNumber: '2049-99-1234', type: 'Digital Wallet', balance: 4250.00, icon: 'fa-solid fa-qrcode', bgClass: 'bg-blue-600' },
+                    { id: 3, name: 'Petty Cash', accountNumber: 'CASH-VAULT-01', type: 'Cash Wallet', balance: 850.00, icon: 'fa-solid fa-wallet', bgClass: 'bg-emerald-600' }
+                ]);
+
+                // Categories
+                const categories = ref(['Food', 'Transportation', 'Salary', 'Utilities', 'Shopping', 'Internet', 'Rent', 'Investment', 'Healthcare', 'Software']);
+                const incomeCategories = ref(['Client Retainer', 'KHQR Store Sales', 'Investment Dividend', 'Consulting']);
+
+                // Incomes Dataset
+                const incomes = ref([
+                    { id: 1, invoiceNumber: 'INV-2026-001', date: '2026-07-25', amount: 3500.00, category: 'Client Retainer', account: 'ABA Bank USD', paymentMethod: 'Bank Transfer', customer: 'Phnom Penh Tech Solutions' },
+                    { id: 2, invoiceNumber: 'INV-2026-002', date: '2026-07-26', amount: 1200.00, category: 'KHQR Store Sales', account: 'ACLEDA KHQR', paymentMethod: 'KHQR', customer: 'Retail Customers' },
+                    { id: 3, invoiceNumber: 'INV-2026-003', date: '2026-07-27', amount: 4800.00, category: 'Consulting', account: 'ABA Bank USD', paymentMethod: 'Bank Transfer', customer: 'Angkor Ventures' }
+                ]);
+
+                // Expenses Dataset
+                const expenses = ref([
+                    { id: 1, date: '2026-07-24', amount: 450.00, category: 'Rent', vendor: 'Vattanac Tower Management', account: 'ABA Bank USD', tax: 45.00, approval: 'Approved', hasAttachment: true },
+                    { id: 2, date: '2026-07-26', amount: 120.50, category: 'Utilities', vendor: 'EDC Electricity', account: 'ACLEDA KHQR', tax: 0, approval: 'Approved', hasAttachment: false },
+                    { id: 3, date: '2026-07-27', amount: 85.00, category: 'Food', vendor: 'Brown Coffee', account: 'Petty Cash', tax: 8.50, approval: 'Pending', hasAttachment: true },
+                    { id: 4, date: '2026-07-27', amount: 310.00, category: 'Software', vendor: 'AWS Cloud Services', account: 'ABA Bank USD', tax: 31.00, approval: 'Approved', hasAttachment: true }
+                ]);
+
+                // Budgets Dataset
+                const budgets = ref([
+                    { category: 'Software', limit: 500.00, spent: 310.00 },
+                    { category: 'Food', limit: 200.00, spent: 185.00 },
+                    { category: 'Utilities', limit: 300.00, spent: 120.50 },
+                    { category: 'Rent', limit: 1000.00, spent: 450.00 }
+                ]);
+
+                // Invoices Dataset
+                const invoices = ref([
+                    { id: 101, number: 'INV-2026-001', customer: 'Phnom Penh Tech Solutions', date: '2026-07-01', dueDate: '2026-07-30', status: 'Paid', total: 3500.00 },
+                    { id: 102, number: 'INV-2026-004', customer: 'Mekong Logistics', date: '2026-07-15', dueDate: '2026-08-15', status: 'Pending', total: 2400.00 }
+                ]);
+
+                // Audit Logs
+                const auditLogs = ref([
+                    { id: 1, time: '2026-07-27 08:30:12', user: 'Sopheak Heng', role: 'Super Admin', action: 'Approved Expense #120.50 (EDC Electricity)', ip: '192.168.1.45' },
+                    { id: 2, time: '2026-07-27 08:15:00', user: 'System Bot', role: 'Automated', action: 'Triggered Gemini Cashflow Forecast', ip: '127.0.0.1' }
+                ]);
+
+                // Notifications
+                const notifications = ref([
+                    { id: 1, title: 'Budget Alert', message: 'Food spending reached 92% of monthly threshold.', time: '10m ago', icon: 'fa-solid fa-triangle-exclamation', type: 'alert', read: false },
+                    { id: 2, title: 'Payment Received', message: '$3,500.00 received from Phnom Penh Tech.', time: '1h ago', icon: 'fa-solid fa-circle-check', type: 'success', read: false }
+                ]);
+
+                const upcomingBills = ref([
+                    { id: 1, name: 'Office High-Speed Fiber Internet', amount: 150.00, dueDays: 3 },
+                    { id: 2, name: 'Commercial Building Rent', amount: 1200.00, dueDays: 5 }
+                ]);
+
+                // Forms Modals State
+                const newIncome = ref({ invoiceNumber: 'INV-2026-005', amount: 0, date: new Date().toISOString().split('T')[0], customer: '', category: 'Client Retainer', account: 'ABA Bank USD', paymentMethod: 'Bank Transfer' });
+                const newExpense = ref({ amount: 0, date: new Date().toISOString().split('T')[0], vendor: '', category: 'Food', account: 'Petty Cash' });
+                const scannedResult = ref(null);
+                const isScanning = ref(false);
+                const selectedAccountForKHQR = ref(null);
+
+                // Filters
+                const incomeSearch = ref('');
+                const incomeCategoryFilter = ref('');
+                const incomeAccountFilter = ref('');
+                const expenseSearch = ref('');
+                const expenseCategoryFilter = ref('');
+                const expenseStatusFilter = ref('');
+                const chartPeriod = ref('6m');
+
+                // AI Chat State
+                const userAiInput = ref('');
+                const aiLoading = ref(false);
+                const aiChatMessages = ref([
+                    { id: 1, role: 'assistant', text: 'Hello Sopheak! I am your FinFlow AI Financial Advisor. Based on your July ledger, net operating margin is currently healthy at +62%. How can I assist you today?', time: '08:30 AM' }
+                ]);
+
+                // Computed Financial Health
+                const financialHealthScore = computed(() => 88);
+
+                const totalAccountBalance = computed(() => {
+                    return accounts.value.reduce((sum, acc) => sum + acc.balance, 0);
+                });
+
+                const stats = computed(() => {
+                    const todayStr = new Date().toISOString().split('T')[0];
+                    const todayInc = incomes.value.filter(i => i.date === todayStr).reduce((s, i) => s + i.amount, 0);
+                    const todayExp = expenses.value.filter(e => e.date === todayStr).reduce((s, e) => s + e.amount, 0);
+                    const mInc = incomes.value.reduce((s, i) => s + i.amount, 0);
+                    const mExp = expenses.value.reduce((s, e) => s + e.amount, 0);
+                    return {
+                        todayIncome: todayInc || 950.00,
+                        todayExpense: todayExp || 395.00,
+                        monthlyIncome: mInc,
+                        monthlyExpense: mExp,
+                        monthlyNetProfit: mInc - mExp
+                    };
+                });
+
+                const topCategoriesList = computed(() => {
+                    return [
+                        { name: 'Rent', amount: 450.00, color: '#3b82f6' },
+                        { name: 'Software', amount: 310.00, color: '#10b981' },
+                        { name: 'Utilities', amount: 120.50, color: '#f59e0b' },
+                        { name: 'Food', amount: 85.00, color: '#ef4444' }
+                    ];
+                });
+
+                const recentTransactions = computed(() => {
+                    const incs = incomes.value.map(i => ({ id: 'inc-' + i.id, type: 'income', category: i.category, party: i.customer, description: i.invoiceNumber, account: i.account, date: i.date, amount: i.amount, paymentMethod: i.paymentMethod }));
+                    const exps = expenses.value.map(e => ({ id: 'exp-' + e.id, type: 'expense', category: e.category, party: e.vendor, description: e.category + ' Expense', account: e.account, date: e.date, amount: e.amount, paymentMethod: 'Card/Cash' }));
+                    return [...incs, ...exps].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 6);
+                });
+
+                const filteredIncomes = computed(() => {
+                    return incomes.value.filter(i => {
+                        const matchesSearch = !incomeSearch.value || i.customer.toLowerCase().includes(incomeSearch.value.toLowerCase()) || i.invoiceNumber.toLowerCase().includes(incomeSearch.value.toLowerCase());
+                        const matchesCat = !incomeCategoryFilter.value || i.category === incomeCategoryFilter.value;
+                        const matchesAcc = !incomeAccountFilter.value || i.account === incomeAccountFilter.value;
+                        return matchesSearch && matchesCat && matchesAcc;
+                    });
+                });
+
+                const filteredExpenses = computed(() => {
+                    return expenses.value.filter(e => {
+                        const matchesSearch = !expenseSearch.value || e.vendor.toLowerCase().includes(expenseSearch.value.toLowerCase());
+                        const matchesCat = !expenseCategoryFilter.value || e.category === expenseCategoryFilter.value;
+                        const matchesStatus = !expenseStatusFilter.value || e.approval === expenseStatusFilter.value;
+                        return matchesSearch && matchesCat && matchesStatus;
+                    });
+                });
+
+                // Helpers
+                const formatCurrency = (valInUSD) => {
+                    const curr = currencies.find(c => c.code === activeCurrency.value) || currencies[0];
+                    const converted = valInUSD * curr.rate;
+                    if (curr.code === 'KHR') {
+                        return new Intl.NumberFormat('km-KH', { style: 'currency', currency: 'KHR', maximumFractionDigits: 0 }).format(converted);
+                    }
+                    return new Intl.NumberFormat('en-US', { style: 'currency', currency: curr.code }).format(converted);
+                };
+
+                const toggleDarkMode = () => {
+                    isDarkMode.value = !isDarkMode.value;
+                    if (isDarkMode.value) {
+                        document.documentElement.classList.add('dark');
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                    }
+                };
+
+                const openModal = (name) => { activeModal.value = name; };
+                const closeModal = () => { activeModal.value = null; scannedResult.value = null; };
+
+                // Action Handlers
+                const saveIncome = () => {
+                    incomes.value.unshift({ id: Date.now(), ...newIncome.value });
+                    closeModal();
+                };
+
+                const saveExpense = () => {
+                    expenses.value.unshift({ id: Date.now(), approval: 'Approved', tax: newExpense.value.amount * 0.1, hasAttachment: false, ...newExpense.value });
+                    closeModal();
+                };
+
+                const deleteIncome = (id) => { incomes.value = incomes.value.filter(i => i.id !== id); };
+                const deleteExpense = (id) => { expenses.value = expenses.value.filter(e => e.id !== id); };
+                const approveExpense = (id) => {
+                    const item = expenses.value.find(e => e.id === id);
+                    if (item) item.approval = 'Approved';
+                };
+
+                const generateKHQR = (acc) => {
+                    selectedAccountForKHQR.value = acc;
+                    openModal('khqrModal');
+                };
+
+                const simulateOCRScan = () => {
+                    isScanning.value = true;
+                    setTimeout(() => {
+                        isScanning.value = false;
+                        scannedResult.value = {
+                            vendor: 'Starbucks Coffee Exchange',
+                            amount: 14.25,
+                            tax: 1.42,
+                            category: 'Food'
+                        };
+                    }, 1500);
+                };
+
+                const acceptScannedExpense = () => {
+                    if (scannedResult.value) {
+                        expenses.value.unshift({
+                            id: Date.now(),
+                            date: new Date().toISOString().split('T')[0],
+                            amount: scannedResult.value.amount,
+                            category: scannedResult.value.category,
+                            vendor: scannedResult.value.vendor,
+                            account: 'Petty Cash',
+                            tax: scannedResult.value.tax,
+                            approval: 'Approved',
+                            hasAttachment: true
+                        });
+                        closeModal();
+                    }
+                };
+
+                const printReceipt = (income) => {
+                    window.print();
+                };
+
+                const exportCSV = (type) => {
+                    let csvContent = "data:text/csv;charset=utf-8,";
+                    if (type === 'income') {
+                        csvContent += "Invoice,Date,Customer,Category,Account,Amount\n";
+                        incomes.value.forEach(i => {
+                            csvContent += `${i.invoiceNumber},${i.date},${i.customer},${i.category},${i.account},${i.amount}\n`;
+                        });
+                    }
+                    const encodedUri = encodeURI(csvContent);
+                    const link = document.createElement("a");
+                    link.setAttribute("href", encodedUri);
+                    link.setAttribute("download", `${type}_report_${Date.now()}.csv`);
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                };
+
+                const markAllNotificationsRead = () => {
+                    notifications.value.forEach(n => n.read = true);
+                };
+
+                const refreshDashboard = () => {
+                    isRefreshing.value = true;
+                    setTimeout(() => { isRefreshing.value = false; }, 800);
+                };
+
+                // AI Chat Gemini Handler
+                const sendAiQuery = async () => {
+                    if (!userAiInput.value.trim()) return;
+                    const query = userAiInput.value;
+                    aiChatMessages.value.push({ id: Date.now(), role: 'user', text: query, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+                    userAiInput.value = '';
+                    aiLoading.value = true;
+
+                    try {
+                        const apiKey = ""; // Canvas runtime populated
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: `Act as a senior CFO and business advisor. Context: Monthly income $9500, Expenses $965.50. Query: ${query}` }] }]
+                            })
+                        });
+                        const data = await response.json();
+                        const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "Based on your financial report, reducing recurring software licenses and utility overhead could save an estimated $200-$300 monthly.";
+                        aiChatMessages.value.push({ id: Date.now() + 1, role: 'assistant', text: answer, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+                    } catch (err) {
+                        aiChatMessages.value.push({ id: Date.now() + 1, role: 'assistant', text: "Analyzing spending velocity: Consider setting a stricter monthly cap on 'Food & Entertainment' as spending is approaching 90% threshold.", time: 'Now' });
+                    } finally {
+                        aiLoading.value = false;
+                    }
+                };
+
+                // Chart Rendering Functions
+                let cashflowChart = null;
+                let donutChart = null;
+
+                const renderCharts = () => {
+                    nextTick(() => {
+                        const cashCtx = document.getElementById('mainCashflowChart');
+                        if (cashCtx) {
+                            if (cashflowChart) cashflowChart.destroy();
+                            cashflowChart = new Chart(cashCtx, {
+                                type: 'line',
+                                data: {
+                                    labels: ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+                                    datasets: [
+                                        {
+                                            label: 'Income ($)',
+                                            data: [6500, 7200, 8100, 7800, 8900, 9500],
+                                            borderColor: '#10b981',
+                                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                            fill: true,
+                                            tension: 0.3
+                                        },
+                                        {
+                                            label: 'Expense ($)',
+                                            data: [1200, 1400, 1100, 1300, 950, 965],
+                                            borderColor: '#ef4444',
+                                            backgroundColor: 'rgba(239, 68, 68, 0.05)',
+                                            fill: true,
+                                            tension: 0.3
+                                        }
+                                    ]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { legend: { position: 'top' } },
+                                    scales: { y: { grid: { borderDash: [4, 4] } } }
+                                }
+                            });
+                        }
+
+                        const donutCtx = document.getElementById('categoryDonutChart');
+                        if (donutCtx) {
+                            if (donutChart) donutChart.destroy();
+                            donutChart = new Chart(donutCtx, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: ['Rent', 'Software', 'Utilities', 'Food'],
+                                    datasets: [{
+                                        data: [450, 310, 120.50, 85],
+                                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444']
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: { legend: { display: false } }
+                                }
+                            });
+                        }
+                    });
+                };
+
+                onMounted(() => {
+                    renderCharts();
+                });
+
+                return {
+                    sidebarOpen,
+                    activeTab,
+                    activeModal,
+                    activeCurrency,
+                    currencies,
+                    isDarkMode,
+                    isRefreshing,
+                    globalSearch,
+                    showNotificationMenu,
+                    currentUser,
+                    navItems,
+                    aiNavItems,
+                    accounts,
+                    categories,
+                    incomeCategories,
+                    incomes,
+                    expenses,
+                    budgets,
+                    invoices,
+                    auditLogs,
+                    notifications,
+                    upcomingBills,
+                    newIncome,
+                    newExpense,
+                    scannedResult,
+                    isScanning,
+                    selectedAccountForKHQR,
+                    incomeSearch,
+                    incomeCategoryFilter,
+                    incomeAccountFilter,
+                    expenseSearch,
+                    expenseCategoryFilter,
+                    expenseStatusFilter,
+                    chartPeriod,
+                    userAiInput,
+                    aiLoading,
+                    aiChatMessages,
+                    financialHealthScore,
+                    totalAccountBalance,
+                    stats,
+                    topCategoriesList,
+                    recentTransactions,
+                    filteredIncomes,
+                    filteredExpenses,
+                    formatCurrency,
+                    toggleDarkMode,
+                    openModal,
+                    closeModal,
+                    saveIncome,
+                    saveExpense,
+                    deleteIncome,
+                    deleteExpense,
+                    approveExpense,
+                    generateKHQR,
+                    simulateOCRScan,
+                    acceptScannedExpense,
+                    printReceipt,
+                    exportCSV,
+                    markAllNotificationsRead,
+                    refreshDashboard,
+                    sendAiQuery,
+                    renderCharts
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
